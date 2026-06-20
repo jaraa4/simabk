@@ -1,0 +1,828 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-bold text-2xl text-gray-800 leading-tight">
+            {{ __('Dashboard Pengelola (Guru)') }}
+        </h2>
+    </x-slot>
+
+    <div class="py-12 bg-gray-50 min-h-screen">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-8">
+            
+            @if(session('success'))
+                <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded-r-lg shadow-sm mb-6 animate-pulse" role="alert">
+                    <p class="font-bold">Sukses!</p>
+                    <p>{{ session('success') }}</p>
+                </div>
+            @endif
+
+            <!-- BENTO GRID TOP -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Statistik -->
+                <div class="col-span-1 bg-white rounded-3xl p-6 shadow-sm border border-gray-100 hover:shadow-lg transition-shadow duration-300 relative overflow-hidden group">
+                    <div class="absolute -right-10 -top-10 bg-primary/20 w-32 h-32 rounded-full blur-2xl group-hover:scale-150 transition-transform duration-700"></div>
+                    <div class="flex items-center justify-between mb-4 relative z-10">
+                        <h3 class="text-gray-500 font-medium uppercase tracking-wider text-sm">Total Siswa Aktif</h3>
+                        <div class="bg-primary/20 p-2 rounded-xl text-primary-dark">
+                            <i class="fas fa-users text-xl"></i>
+                        </div>
+                    </div>
+                    <p class="text-5xl font-extrabold text-gray-800 relative z-10">{{ $totalSiswa }}</p>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="col-span-1 md:col-span-2 bg-gradient-to-br from-primary to-[#6BB5A6] rounded-3xl p-6 shadow-md text-white flex flex-col justify-center relative overflow-hidden">
+                    <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] opacity-10"></div>
+                    <h3 class="text-xl font-bold mb-4 relative z-10">Aksi Cepat</h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 relative z-10">
+                        <button onclick="bukaModalJadwal()" class="bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 rounded-2xl py-3 px-4 font-semibold transition duration-300 flex items-center justify-center gap-2 group shadow-sm">
+                            <i class="fas fa-calendar-plus group-hover:scale-125 transition-transform"></i> Tambah Jadwal
+                        </button>
+                        <button onclick="bukaModalSiswa()" class="bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 rounded-2xl py-3 px-4 font-semibold transition duration-300 flex items-center justify-center gap-2 group shadow-sm">
+                            <i class="fas fa-user-plus group-hover:scale-125 transition-transform"></i> Tambah Siswa
+                        </button>
+                        <button onclick="bukaModalKuis()" class="bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 rounded-2xl py-3 px-4 font-semibold transition duration-300 flex items-center justify-center gap-2 group shadow-sm">
+                            <i class="fas fa-question-circle group-hover:scale-125 transition-transform"></i> Buat Kuis
+                        </button>
+                        <button onclick="bukaModalMateri()" class="bg-white/20 hover:bg-white/30 backdrop-blur-md border border-white/30 rounded-2xl py-3 px-4 font-semibold transition duration-300 flex items-center justify-center gap-2 group shadow-sm">
+                            <i class="fas fa-upload group-hover:scale-125 transition-transform"></i> Upload Materi
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- JADWAL DAN ABSENSI -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800"><i class="fas fa-calendar-check text-primary-dark mr-2"></i> Jadwal & Presensi Hari Ini</h3>
+                </div>
+                
+                @if($jadwalHariIni->count() > 0)
+                    <div class="space-y-6">
+                        @foreach($jadwalHariIni as $jadwal)
+                            <div class="border border-gray-100 rounded-2xl p-5 bg-gray-50/50 hover:bg-white hover:shadow-md transition-all duration-300">
+                                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-4 pb-4 border-b border-gray-100">
+                                    <div>
+                                        <h4 class="font-extrabold text-lg text-gray-900">{{ $jadwal->nama_program }}</h4>
+                                        <p class="text-sm text-gray-500"><i class="far fa-clock mr-1"></i> {{ substr($jadwal->jam_mulai, 0, 5) }} - {{ substr($jadwal->jam_selesai, 0, 5) }} WIB | <i class="far fa-user mr-1"></i> Wali Kelas: {{ $jadwal->instruktur }}</p>
+                                    </div>
+                                    <div class="flex gap-2">
+                                        <a href="{{ route('guru.presensi.print', $jadwal->id) }}" target="_blank" class="bg-white border-2 border-primary text-primary-dark hover:bg-primary hover:text-white font-bold py-2 px-4 rounded-xl transition duration-300 shadow-sm flex items-center gap-2">
+                                            <i class="fas fa-print"></i> Cetak
+                                        </a>
+                                        <button onclick="editJadwal({{ $jadwal }})" class="bg-blue-100 text-blue-600 hover:bg-blue-600 hover:text-white py-2 px-3 rounded-xl transition shadow-sm">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <form action="{{ route('guru.jadwal.delete', $jadwal->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus jadwal ini?');">
+                                            @csrf @method('DELETE')
+                                            <button type="submit" class="bg-red-100 text-red-600 hover:bg-red-600 hover:text-white py-2 px-3 rounded-xl transition shadow-sm">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                                
+                                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                    <!-- Kolom Presensi -->
+                                    <div>
+                                        <h5 class="font-semibold text-gray-700 mb-3 text-sm uppercase tracking-wide">Daftar Presensi Masuk</h5>
+                                        <div class="overflow-hidden rounded-xl border border-gray-200">
+                                            <table class="w-full text-sm text-left">
+                                                <thead class="bg-gray-100 text-gray-600">
+                                                    <tr>
+                                                        <th class="px-4 py-3">Siswa</th>
+                                                        <th class="px-4 py-3">Waktu</th>
+                                                        <th class="px-4 py-3 text-center">Bukti</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody class="divide-y divide-gray-100 bg-white">
+                                                    @forelse($jadwal->presensis as $presensi)
+                                                        <tr class="hover:bg-gray-50">
+                                                            <td class="px-4 py-3 font-medium text-gray-800">{{ $presensi->wargaBelajar->nama ?? '-' }}</td>
+                                                            <td class="px-4 py-3 text-gray-500">{{ $presensi->created_at->format('H:i') }}</td>
+                                                            <td class="px-4 py-3 text-center">
+                                                                <button onclick="lihatBukti('{{ $presensi->bukti_foto }}', {{ $presensi->id }}, '{{ addslashes($presensi->wargaBelajar->nama ?? 'Siswa') }}', '{{ $presensi->created_at->format('H:i') }}')" class="text-primary-dark bg-primary/20 hover:bg-primary hover:text-white p-2 rounded-lg transition duration-200" title="Verifikasi Foto">
+                                                                    <i class="fas fa-camera"></i>
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    @empty
+                                                        <tr>
+                                                            <td colspan="3" class="px-4 py-6 text-center text-gray-400">Belum ada yang absen.</td>
+                                                        </tr>
+                                                    @endforelse
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+
+                                    <!-- Kolom Kuis -->
+                                    <div>
+                                        <h5 class="font-semibold text-gray-700 mb-3 text-sm uppercase tracking-wide">Kuis Terkait Kelas Ini</h5>
+                                        <div class="space-y-3">
+                                            @forelse($jadwal->quizzes as $kuis)
+                                                <div class="bg-white border border-gray-200 rounded-xl p-4 flex justify-between items-center shadow-sm">
+                                                    <div>
+                                                        <h6 class="font-bold text-gray-800">{{ $kuis->judul }}</h6>
+                                                        <p class="text-xs text-gray-500">{{ $kuis->questions->count() }} Soal • {{ $kuis->waktu_menit }} Menit</p>
+                                                    </div>
+                                                    <div class="flex gap-2 flex-wrap justify-end">
+                                                        <a href="{{ route('guru.quiz.results', $kuis->id) }}" class="bg-primary/10 text-primary-dark hover:bg-primary hover:text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition shadow-sm flex items-center gap-1">
+                                                            <i class="fas fa-chart-bar"></i> Nilai
+                                                        </a>
+                                                        <button onclick="bukaModalSoal({{ $kuis->id }}, '{{ $kuis->judul }}')" class="bg-accent text-primary-dark hover:bg-primary-dark hover:text-white px-3 py-1.5 rounded-lg text-sm font-semibold transition shadow-sm flex items-center gap-1">
+                                                            <i class="fas fa-plus"></i> Soal
+                                                        </button>
+                                                        <button onclick="editQuiz({{ $kuis }})" class="bg-blue-100 text-blue-600 hover:bg-blue-600 hover:text-white px-3 py-1.5 rounded-lg text-sm transition shadow-sm flex items-center gap-1">
+                                                            <i class="fas fa-edit"></i> Edit
+                                                        </button>
+                                                        <form action="{{ route('guru.quiz.delete', $kuis->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus kuis ini?');">
+                                                            @csrf @method('DELETE')
+                                                            <button type="submit" class="bg-red-100 text-red-600 hover:bg-red-600 hover:text-white px-3 py-1.5 rounded-lg text-sm transition shadow-sm flex items-center gap-1">
+                                                                <i class="fas fa-trash"></i> Hapus
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            @empty
+                                                <div class="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-6 text-center text-gray-400">
+                                                    Belum ada kuis untuk jadwal ini.<br>
+                                                    <button onclick="bukaModalKuis()" class="text-primary-dark font-medium mt-2 hover:underline">Buat kuis pertama</button>
+                                                </div>
+                                            @endforelse
+                                        </div>
+                                    </div>
+
+                                    <!-- Kolom Materi -->
+                                    <div>
+                                        <h5 class="font-semibold text-gray-700 mb-3 text-sm uppercase tracking-wide">Materi Kelas Ini</h5>
+                                        <div class="space-y-3">
+                                            @forelse($jadwal->materis as $materi)
+                                                <div class="bg-white border border-gray-200 rounded-xl p-4 flex justify-between items-center shadow-sm">
+                                                    <div>
+                                                        <h6 class="font-bold text-gray-800">{{ $materi->judul_materi }}</h6>
+                                                        @if($materi->deskripsi)
+                                                            <p class="text-xs text-gray-500 truncate max-w-[150px]">{{ $materi->deskripsi }}</p>
+                                                        @endif
+                                                    </div>
+                                                    <div class="flex gap-2 flex-wrap justify-end">
+                                                        <a href="{{ asset($materi->file_path) }}" target="_blank" class="bg-blue-100 text-blue-600 hover:bg-blue-600 hover:text-white px-3 py-1.5 rounded-lg text-sm transition shadow-sm flex items-center gap-1">
+                                                            <i class="fas fa-download"></i> Unduh
+                                                        </a>
+                                                        <form action="{{ route('guru.materi.delete', $materi->id) }}" method="POST" class="inline" onsubmit="return confirm('Yakin ingin menghapus materi ini?');">
+                                                            @csrf @method('DELETE')
+                                                            <button type="submit" class="bg-red-100 text-red-600 hover:bg-red-600 hover:text-white px-3 py-1.5 rounded-lg text-sm transition shadow-sm flex items-center gap-1">
+                                                                <i class="fas fa-trash"></i>
+                                                            </button>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            @empty
+                                                <div class="bg-gray-50 border border-dashed border-gray-300 rounded-xl p-6 text-center text-gray-400">
+                                                    Belum ada materi untuk jadwal ini.<br>
+                                                    <button onclick="bukaModalMateri()" class="text-primary-dark font-medium mt-2 hover:underline">Unggah materi</button>
+                                                </div>
+                                            @endforelse
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @else
+                    <div class="text-center text-gray-400 py-12 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
+                        <i class="fas fa-inbox text-4xl mb-3 opacity-50"></i>
+                        <p>Tidak ada jadwal kelas untuk hari ini.</p>
+                    </div>
+                @endif
+            </div>
+
+            <!-- JADWAL MENDATANG (7 Hari ke depan) -->
+            @if($jadwalMendatang->count() > 0)
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">
+                        <i class="fas fa-calendar-week text-blue-400 mr-2"></i>Jadwal Mendatang (7 Hari ke Depan)
+                    </h3>
+                    <span class="text-sm text-gray-400">{{ $jadwalMendatang->count() }} jadwal</span>
+                </div>
+                <div class="overflow-hidden rounded-2xl border border-gray-100">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-gray-50 text-gray-500 uppercase text-xs tracking-wider">
+                            <tr>
+                                <th class="px-5 py-3">Tanggal</th>
+                                <th class="px-5 py-3">Kelas / Jurusan</th>
+                                <th class="px-5 py-3">Jam</th>
+                                <th class="px-5 py-3">Wali Kelas</th>
+                                <th class="px-5 py-3 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50">
+                            @foreach($jadwalMendatang as $jadwal)
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-5 py-3.5">
+                                    <span class="font-bold text-gray-700">{{ \Carbon\Carbon::parse($jadwal->tanggal)->translatedFormat('d M Y') }}</span>
+                                    <span class="ml-2 text-xs bg-blue-100 text-blue-600 px-2 py-0.5 rounded-full">
+                                        {{ \Carbon\Carbon::parse($jadwal->tanggal)->translatedFormat('l') }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5 font-semibold text-gray-800">{{ $jadwal->nama_program }}</td>
+                                <td class="px-5 py-3.5 text-gray-500">
+                                    <i class="far fa-clock mr-1"></i>
+                                    {{ substr($jadwal->jam_mulai, 0, 5) }} – {{ substr($jadwal->jam_selesai, 0, 5) }} WIB
+                                </td>
+                                <td class="px-5 py-3.5 text-gray-600">{{ $jadwal->instruktur }}</td>
+                                <td class="px-5 py-3.5 text-center flex justify-center gap-2">
+                                    <a href="{{ route('guru.presensi.print', $jadwal->id) }}" target="_blank"
+                                        class="text-primary-dark bg-accent hover:bg-primary hover:text-white px-3 py-1.5 rounded-lg text-xs font-bold transition">
+                                        <i class="fas fa-print"></i>
+                                    </a>
+                                    <button onclick="editJadwal({{ $jadwal }})" class="bg-blue-100 text-blue-600 hover:bg-blue-600 hover:text-white px-3 py-1.5 rounded-lg text-xs transition">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <form action="{{ route('guru.jadwal.delete', $jadwal->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus jadwal mendatang ini?');">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="bg-red-100 text-red-600 hover:bg-red-600 hover:text-white px-3 py-1.5 rounded-lg text-xs transition">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            @endif
+
+            <!-- DAFTAR SEMUA SISWA -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">
+                        <i class="fas fa-users text-primary-dark mr-2"></i>Daftar Semua Siswa
+                    </h3>
+                    <div class="flex items-center gap-3 w-full sm:w-auto">
+                        <div class="relative flex-1 sm:flex-none">
+                            <i class="fas fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                            <input type="text" id="searchSiswa" onkeyup="filterSiswa()" placeholder="Cari nama / NISN..."
+                                class="pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:border-primary focus:ring focus:ring-primary/20 text-sm w-full sm:w-64 bg-gray-50 focus:bg-white transition">
+                        </div>
+                        <button onclick="bukaModalSiswa()" class="bg-primary-dark text-white px-4 py-2.5 rounded-xl font-bold text-sm hover:bg-text-dark transition flex items-center gap-2 shadow-sm whitespace-nowrap">
+                            <i class="fas fa-user-plus"></i> Tambah Siswa
+                        </button>
+                    </div>
+                </div>
+
+                @if($daftarSiswa->count() > 0)
+                <div class="overflow-hidden rounded-2xl border border-gray-100">
+                    <table class="w-full text-sm text-left" id="tableSiswa">
+                        <thead class="bg-gray-50 text-gray-500 uppercase text-xs tracking-wider">
+                            <tr>
+                                <th class="px-5 py-3">No</th>
+                                <th class="px-5 py-3">Nama Siswa</th>
+                                <th class="px-5 py-3">NISN / NIK</th>
+                                <th class="px-5 py-3">Jurusan</th>
+                                <th class="px-5 py-3">Email</th>
+                                <th class="px-5 py-3 text-center">Status</th>
+                                <th class="px-5 py-3 text-center">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50" id="bodyTableSiswa">
+                            @foreach($daftarSiswa as $idx => $siswa)
+                            <tr class="hover:bg-gray-50 transition siswa-row">
+                                <td class="px-5 py-3.5 text-gray-400 font-medium">{{ $idx + 1 }}</td>
+                                <td class="px-5 py-3.5">
+                                    <div class="flex items-center gap-3">
+                                        <div class="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-primary-dark flex items-center justify-center text-white font-bold text-sm flex-shrink-0">
+                                            {{ strtoupper(substr($siswa->nama, 0, 1)) }}
+                                        </div>
+                                        <span class="font-semibold text-gray-800 siswa-nama">{{ $siswa->nama }}</span>
+                                    </div>
+                                </td>
+                                <td class="px-5 py-3.5 font-mono text-gray-600 siswa-nisn">{{ $siswa->nik_nisn }}</td>
+                                <td class="px-5 py-3.5">
+                                    @php
+                                        $jurusanColor = match(true) {
+                                            str_contains($siswa->program_studi, 'Farmasi') => 'bg-emerald-100 text-emerald-700',
+                                            str_contains($siswa->program_studi, 'Keperawatan') => 'bg-sky-100 text-sky-700',
+                                            str_contains($siswa->program_studi, 'Teknologi') => 'bg-violet-100 text-violet-700',
+                                            default => 'bg-gray-100 text-gray-600',
+                                        };
+                                    @endphp
+                                    <span class="px-2.5 py-1 rounded-full text-xs font-semibold {{ $jurusanColor }}">
+                                        {{ $siswa->program_studi }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5 text-gray-500">{{ $siswa->user->email ?? '-' }}</td>
+                                <td class="px-5 py-3.5 text-center">
+                                    <span class="bg-green-100 text-green-700 text-xs font-bold px-2.5 py-1 rounded-full">
+                                        <i class="fas fa-circle text-[6px] mr-1 align-middle"></i>Aktif
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5 text-center flex justify-center gap-2">
+                                    <button onclick="editSiswa({{ $siswa }})" class="text-blue-500 bg-blue-50 hover:bg-blue-500 hover:text-white p-2 rounded-lg transition" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <form action="{{ route('guru.siswa.delete', $siswa->id) }}" method="POST" class="inline" onsubmit="return confirm('Hapus siswa ini beserta seluruh datanya?');">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="text-red-500 bg-red-50 hover:bg-red-500 hover:text-white p-2 rounded-lg transition" title="Hapus">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                    <!-- No result row -->
+                    <div id="noSiswaResult" class="hidden py-10 text-center text-gray-400">
+                        <i class="fas fa-search text-2xl mb-2 opacity-50"></i>
+                        <p class="font-medium">Siswa tidak ditemukan.</p>
+                    </div>
+                </div>
+                @else
+                <div class="text-center py-16 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
+                    <i class="fas fa-user-slash text-4xl text-gray-300 mb-3"></i>
+                    <p class="text-gray-500 font-medium">Belum ada siswa terdaftar.</p>
+                    <button onclick="bukaModalSiswa()" class="mt-4 bg-primary-dark text-white px-5 py-2 rounded-xl font-bold text-sm hover:bg-text-dark transition">
+                        <i class="fas fa-user-plus mr-2"></i>Tambah Siswa Pertama
+                    </button>
+                </div>
+                @endif
+            </div>
+
+        </div>
+    </div>
+
+    <!-- SEMUA MODAL DI BAWAH INI -->
+    
+    <!-- Modal Bukti Foto Aesthetic -->
+    <div id="fotoModal" class="fixed inset-0 bg-gray-900/90 hidden items-center justify-center z-50 backdrop-blur-md transition-all duration-300">
+        <div class="relative w-full max-w-sm">
+            <!-- Decorative Blobs behind the card -->
+            <div class="absolute -top-10 -left-10 w-32 h-32 bg-primary rounded-full mix-blend-multiply filter blur-2xl opacity-70 animate-pulse"></div>
+            <div class="absolute -bottom-10 -right-10 w-32 h-32 bg-green-400 rounded-full mix-blend-multiply filter blur-2xl opacity-70 animate-pulse" style="animation-delay: 1s;"></div>
+            
+            <div class="bg-white rounded-[2rem] p-2 shadow-2xl transform transition-transform scale-95 relative z-10 border border-white/40 group">
+                <!-- Inner Card -->
+                <div class="bg-gray-50 rounded-[1.8rem] overflow-hidden shadow-inner">
+                    <div class="flex justify-between items-center p-4 bg-white border-b border-gray-100">
+                        <div>
+                            <h3 class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Verifikasi Presensi</h3>
+                            <h4 id="modalNamaSiswa" class="text-lg font-extrabold text-gray-800">Nama Siswa</h4>
+                        </div>
+                        <button onclick="closeModal()" class="w-8 h-8 bg-gray-100 rounded-full flex items-center justify-center text-gray-500 hover:bg-red-100 hover:text-red-500 transition duration-300">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="relative aspect-video w-full bg-gray-900 flex items-center justify-center overflow-hidden">
+                        <img id="buktiFotoImg" src="" alt="Bukti Foto" class="w-full h-full object-cover hidden transform transition duration-700 group-hover:scale-105">
+                        
+                        <!-- Overlay gradient for aesthetic -->
+                        <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-80 pointer-events-none"></div>
+                        
+                        <!-- Waktu overlay -->
+                        <div class="absolute bottom-4 left-4 flex items-center gap-2 text-white pointer-events-none">
+                            <div class="bg-primary-dark/80 backdrop-blur-sm p-2 rounded-full shadow-lg">
+                                <i class="fas fa-clock text-sm"></i>
+                            </div>
+                            <span id="modalWaktuAbsen" class="font-medium text-sm drop-shadow-md">Waktu Absen</span>
+                        </div>
+                        
+                        <div id="fotoPlaceholder" class="absolute inset-0 flex flex-col items-center justify-center text-white/50 bg-gray-800 hidden">
+                            <i class="fas fa-image text-4xl mb-2 opacity-50"></i>
+                            <span class="text-sm font-medium">Tidak ada foto selfie</span>
+                        </div>
+                    </div>
+                    
+                    <div class="p-4 bg-white flex justify-end gap-3 rounded-b-[1.8rem]">
+                        <input type="hidden" id="verifikasiPresensiId">
+                        <button onclick="closeModal()" class="px-5 py-2.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition">Batal</button>
+                        <button onclick="verifikasiHadir()" class="px-5 py-2.5 bg-primary-dark text-white font-bold rounded-xl hover:bg-text-dark transition shadow-lg flex items-center gap-2">
+                            <i class="fas fa-check-circle"></i> Verifikasi
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Tambah Jadwal Pelajaran -->
+    <div id="jadwalModal" class="fixed inset-0 bg-gray-900/80 hidden items-center justify-center z-50 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-3xl p-8 max-w-lg w-full shadow-2xl transform transition-transform scale-95">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800" id="jadwalModalTitle">Tambah Jadwal Kelas</h3>
+                <button onclick="tutupModalJadwal()" class="text-gray-400 hover:text-red-500 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="jadwalForm" action="{{ route('guru.jadwal.store') }}" method="POST" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_method" id="jadwalMethod" value="POST">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Jurusan / Kelas</label>
+                    <select name="nama_program" required class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                        <option value="Farmasi Klinis & Komunitas">Farmasi Klinis & Komunitas</option>
+                        <option value="Asisten Keperawatan">Asisten Keperawatan</option>
+                        <option value="Teknologi Laboratorium Medik">Teknologi Laboratorium Medik</option>
+                         <option value="Rekayasa Perangkat Lunak">Rekayasa Perangkat Lunak</option>
+                          <option value="Teknik Komputer & Jaringan">Teknik Komputer & Jaringanphp</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Wali Kelas / Guru</label>
+                    <input type="text" name="instruktur" required placeholder="Contoh: Budi Santoso, S.Pd" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Tanggal Kelas</label>
+                    <input type="date" name="tanggal" required value="{{ date('Y-m-d') }}" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Jam Mulai</label>
+                        <input type="time" name="jam_mulai" required value="08:00" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Jam Selesai</label>
+                        <input type="time" name="jam_selesai" required value="10:00" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                    </div>
+                </div>
+                <div class="mt-8 pt-4 border-t border-gray-100 flex justify-end gap-3">
+                    <button type="button" onclick="tutupModalJadwal()" class="px-6 py-2.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition">Batal</button>
+                    <button type="submit" class="px-6 py-2.5 bg-primary-dark text-white font-bold rounded-xl hover:bg-opacity-90 shadow-lg transition">Simpan Jadwal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tambah Siswa -->
+    <div id="siswaModal" class="fixed inset-0 bg-gray-900/80 hidden items-center justify-center z-50 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-3xl p-8 max-w-lg w-full shadow-2xl transform transition-transform scale-95">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800" id="siswaModalTitle">Tambah Siswa Baru</h3>
+                <button onclick="tutupModalSiswa()" class="text-gray-400 hover:text-red-500 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="siswaForm" action="{{ route('guru.siswa.store') }}" method="POST" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_method" id="siswaMethod" value="POST">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Nama Lengkap</label>
+                    <input type="text" name="nama" required class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Email Aktif</label>
+                    <input type="email" name="email" required class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">NIK / NISN</label>
+                        <input type="text" name="nik_nisn" required class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1">Jurusan</label>
+                        <select name="program_studi" required class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                            <option value="Farmasi Klinis & Komunitas">Farmasi Klinis & Komunitas</option>
+                            <option value="Asisten Keperawatan">Asisten Keperawatan</option>
+                            <option value="Teknologi Laboratorium Medik">Teknologi Laboratorium Medik</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mt-8 pt-4 border-t border-gray-100 flex justify-end gap-3">
+                    <button type="button" onclick="tutupModalSiswa()" class="px-6 py-2.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition">Batal</button>
+                    <button type="submit" class="px-6 py-2.5 bg-primary-dark text-white font-bold rounded-xl hover:bg-opacity-90 shadow-lg transition">Simpan Siswa</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Buat Kuis Baru -->
+    <div id="kuisModal" class="fixed inset-0 bg-gray-900/80 hidden items-center justify-center z-50 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl transform transition-transform scale-95">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800" id="kuisModalTitle">Buat Kuis Baru</h3>
+                <button onclick="tutupModalKuis()" class="text-gray-400 hover:text-red-500 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="kuisForm" action="{{ route('guru.quiz.store') }}" method="POST" class="space-y-4">
+                @csrf
+                <input type="hidden" name="_method" id="kuisMethod" value="POST">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Pilih Jadwal Kelas</label>
+                    <select name="jadwal_belajar_id" required class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                        @foreach($jadwalHariIni->concat($jadwalMendatang) as $j)
+                            <option value="{{ $j->id }}">{{ $j->nama_program }} - {{ \Carbon\Carbon::parse($j->tanggal)->translatedFormat('d M Y') }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Judul Kuis</label>
+                    <input type="text" name="judul" required placeholder="Contoh: Evaluasi Bab 1" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Deskripsi (Opsional)</label>
+                    <textarea name="deskripsi" rows="2" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Durasi Pengerjaan (Menit)</label>
+                    <input type="number" name="waktu_menit" value="30" required min="1" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                </div>
+                
+                <div class="mt-8 pt-4 border-t border-gray-100 flex justify-end gap-3">
+                    <button type="button" onclick="tutupModalKuis()" class="px-6 py-2.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition">Batal</button>
+                    <button type="submit" class="px-6 py-2.5 bg-primary-dark text-white font-bold rounded-xl hover:bg-opacity-90 shadow-lg transition">Simpan Kuis</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Buat Materi Baru -->
+    <div id="materiModal" class="fixed inset-0 bg-gray-900/80 hidden items-center justify-center z-50 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-3xl p-8 max-w-md w-full shadow-2xl transform transition-transform scale-95">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800" id="materiModalTitle">Unggah Materi Baru</h3>
+                <button onclick="tutupModalMateri()" class="text-gray-400 hover:text-red-500 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="materiForm" action="{{ route('guru.materi.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                @csrf
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Pilih Jadwal Kelas</label>
+                    <select name="jadwal_belajar_id" required class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                        @foreach($jadwalHariIni->concat($jadwalMendatang) as $j)
+                            <option value="{{ $j->id }}">{{ $j->nama_program }} - {{ \Carbon\Carbon::parse($j->tanggal)->translatedFormat('d M Y') }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Judul Materi</label>
+                    <input type="text" name="judul_materi" required placeholder="Contoh: Modul 1" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Deskripsi (Opsional)</label>
+                    <textarea name="deskripsi" rows="2" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition"></textarea>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">File Materi (Max 10MB)</label>
+                    <input type="file" name="file_materi" required class="w-full rounded-xl border border-gray-300 p-2 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                </div>
+                
+                <div class="mt-8 pt-4 border-t border-gray-100 flex justify-end gap-3">
+                    <button type="button" onclick="tutupModalMateri()" class="px-6 py-2.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition">Batal</button>
+                    <button type="submit" class="px-6 py-2.5 bg-primary-dark text-white font-bold rounded-xl hover:bg-opacity-90 shadow-lg transition">Unggah Materi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Tambah Soal -->
+    <div id="soalModal" class="fixed inset-0 bg-gray-900/80 hidden items-center justify-center z-50 backdrop-blur-sm transition-opacity">
+        <div class="bg-white rounded-3xl p-8 max-w-xl w-full shadow-2xl h-auto max-h-[90vh] overflow-y-auto transform transition-transform scale-95">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800" id="soalModalTitle">Tambah Soal</h3>
+                <button onclick="tutupModalSoal()" class="text-gray-400 hover:text-red-500 text-xl"><i class="fas fa-times"></i></button>
+            </div>
+            <form id="soalForm" action="" method="POST" class="space-y-4">
+                @csrf
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Jenis Soal</label>
+                    <select name="jenis_soal" id="jenisSoalSelect" onchange="toggleJenisSoal()" required class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                        <option value="ganda">Pilihan Ganda</option>
+                        <option value="esai">Esai</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Pertanyaan</label>
+                    <textarea name="pertanyaan" required rows="3" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition" placeholder="Tulis soal di sini..."></textarea>
+                </div>
+                <div id="pilihanGandaContainer" class="space-y-4">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Opsi A</label>
+                            <input type="text" name="opsi_a" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Opsi B</label>
+                            <input type="text" name="opsi_b" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Opsi C</label>
+                            <input type="text" name="opsi_c" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-1">Opsi D</label>
+                            <input type="text" name="opsi_d" class="w-full rounded-xl border-gray-300 focus:border-primary focus:ring focus:ring-primary/20 bg-gray-50 focus:bg-white transition">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-1 text-primary-dark">Jawaban Benar</label>
+                        <select name="jawaban_benar" class="w-full rounded-xl border-2 border-primary focus:border-primary-dark focus:ring focus:ring-primary/20 bg-accent text-primary-dark font-bold transition">
+                            <option value="A">A</option>
+                            <option value="B">B</option>
+                            <option value="C">C</option>
+                            <option value="D">D</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="mt-8 pt-4 border-t border-gray-100 flex justify-end gap-3">
+                    <button type="button" onclick="tutupModalSoal()" class="px-6 py-2.5 bg-gray-100 text-gray-600 font-bold rounded-xl hover:bg-gray-200 transition">Batal</button>
+                    <button type="submit" class="px-6 py-2.5 bg-primary-dark text-white font-bold rounded-xl hover:bg-opacity-90 shadow-lg transition">Simpan Soal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @push('scripts')
+    <script>
+        function showModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            setTimeout(() => {
+                modal.children[0].classList.remove('scale-95');
+                modal.children[0].classList.add('scale-100');
+            }, 10);
+        }
+
+        function hideModal(id) {
+            const modal = document.getElementById(id);
+            modal.children[0].classList.remove('scale-100');
+            modal.children[0].classList.add('scale-95');
+            setTimeout(() => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }, 200);
+        }
+
+        // Modal Jadwal
+        function bukaModalJadwal() { 
+            document.getElementById('jadwalModalTitle').innerText = 'Tambah Jadwal Kelas';
+            document.getElementById('jadwalMethod').value = 'POST';
+            document.getElementById('jadwalForm').action = '{{ route("guru.jadwal.store") }}';
+            document.getElementById('jadwalForm').reset();
+            showModal('jadwalModal'); 
+        }
+        function editJadwal(jadwal) {
+            document.getElementById('jadwalModalTitle').innerText = 'Edit Jadwal Kelas';
+            document.getElementById('jadwalMethod').value = 'PUT';
+            document.getElementById('jadwalForm').action = '/guru/jadwal/' + jadwal.id;
+            
+            document.querySelector('#jadwalForm select[name="nama_program"]').value = jadwal.nama_program;
+            document.querySelector('#jadwalForm input[name="instruktur"]').value = jadwal.instruktur;
+            document.querySelector('#jadwalForm input[name="tanggal"]').value = jadwal.tanggal.substring(0, 10);
+            document.querySelector('#jadwalForm input[name="jam_mulai"]').value = jadwal.jam_mulai.substring(0, 5);
+            document.querySelector('#jadwalForm input[name="jam_selesai"]').value = jadwal.jam_selesai.substring(0, 5);
+            
+            showModal('jadwalModal');
+        }
+        function tutupModalJadwal() { hideModal('jadwalModal'); }
+
+        // Modal Kuis
+        function bukaModalKuis() { 
+            document.getElementById('kuisForm').reset();
+            showModal('kuisModal'); 
+        }
+        function tutupModalKuis() { hideModal('kuisModal'); }
+
+        // Modal Materi
+        function bukaModalMateri() {
+            document.getElementById('materiForm').reset();
+            showModal('materiModal');
+        }
+        function tutupModalMateri() { hideModal('materiModal'); }
+
+        // Modal Siswa
+        function bukaModalSiswa() { 
+            document.getElementById('siswaModalTitle').innerText = 'Tambah Siswa Baru';
+            document.getElementById('siswaMethod').value = 'POST';
+            document.getElementById('siswaForm').action = '{{ route("guru.siswa.store") }}';
+            document.getElementById('siswaForm').reset();
+            document.querySelector('#siswaForm input[name="email"]').parentElement.style.display = 'block';
+            document.querySelector('#siswaForm input[name="email"]').required = true;
+            showModal('siswaModal'); 
+        }
+        function editSiswa(siswa) {
+            document.getElementById('siswaModalTitle').innerText = 'Edit Data Siswa';
+            document.getElementById('siswaMethod').value = 'PUT';
+            document.getElementById('siswaForm').action = '/guru/siswa/' + siswa.id;
+            
+            document.querySelector('#siswaForm input[name="nama"]').value = siswa.nama;
+            document.querySelector('#siswaForm input[name="nik_nisn"]').value = siswa.nik_nisn;
+            document.querySelector('#siswaForm select[name="program_studi"]').value = siswa.program_studi;
+            
+            // Hide email field on edit
+            document.querySelector('#siswaForm input[name="email"]').parentElement.style.display = 'none';
+            document.querySelector('#siswaForm input[name="email"]').required = false;
+            
+            showModal('siswaModal');
+        }
+        function tutupModalSiswa() { hideModal('siswaModal'); }
+
+        // Modal Kuis
+        function bukaModalKuis() { 
+            document.getElementById('kuisModalTitle').innerText = 'Buat Kuis Baru';
+            document.getElementById('kuisMethod').value = 'POST';
+            document.getElementById('kuisForm').action = '{{ route("guru.quiz.store") }}';
+            document.getElementById('kuisForm').reset();
+            document.querySelector('#kuisForm select[name="jadwal_belajar_id"]').parentElement.style.display = 'block';
+            showModal('kuisModal'); 
+        }
+        function editQuiz(kuis) {
+            document.getElementById('kuisModalTitle').innerText = 'Edit Data Kuis';
+            document.getElementById('kuisMethod').value = 'PUT';
+            document.getElementById('kuisForm').action = '/guru/quiz/' + kuis.id;
+            
+            document.querySelector('#kuisForm input[name="judul"]').value = kuis.judul;
+            document.querySelector('#kuisForm textarea[name="deskripsi"]').value = kuis.deskripsi || '';
+            document.querySelector('#kuisForm input[name="waktu_menit"]').value = kuis.waktu_menit;
+            
+            // Hide jadwal selection on edit
+            document.querySelector('#kuisForm select[name="jadwal_belajar_id"]').parentElement.style.display = 'none';
+            
+            showModal('kuisModal');
+        }
+        function tutupModalKuis() { hideModal('kuisModal'); }
+
+        function toggleJenisSoal() {
+            const val = document.getElementById('jenisSoalSelect').value;
+            const container = document.getElementById('pilihanGandaContainer');
+            const inputs = container.querySelectorAll('input, select');
+            
+            if (val === 'esai') {
+                container.style.display = 'none';
+                inputs.forEach(i => i.required = false);
+            } else {
+                container.style.display = 'block';
+                inputs.forEach(i => i.required = true);
+            }
+        }
+
+        // Modal Soal
+        function bukaModalSoal(quizId, quizTitle) {
+            document.getElementById('soalModalTitle').innerText = 'Tambah Soal: ' + quizTitle;
+            document.getElementById('soalForm').action = '/guru/quiz/' + quizId + '/question';
+            document.getElementById('soalForm').reset();
+            toggleJenisSoal();
+            showModal('soalModal');
+        }
+        function tutupModalSoal() { hideModal('soalModal'); }
+
+        // Modal Foto Presensi
+        function lihatBukti(base64, presensiId, namaSiswa, waktu) {
+            const img = document.getElementById('buktiFotoImg');
+            const placeholder = document.getElementById('fotoPlaceholder');
+            document.getElementById('verifikasiPresensiId').value = presensiId;
+            document.getElementById('modalNamaSiswa').innerText = namaSiswa || 'Siswa Tidak Diketahui';
+            document.getElementById('modalWaktuAbsen').innerText = waktu ? `Hadir pukul ${waktu} WIB` : '';
+
+            if(base64 && base64.startsWith('data:image')) {
+                img.src = base64;
+                img.classList.remove('hidden');
+                placeholder.classList.add('hidden');
+            } else {
+                img.classList.add('hidden');
+                placeholder.classList.remove('hidden');
+            }
+
+            showModal('fotoModal');
+        }
+        function closeModal() { hideModal('fotoModal'); }
+        
+        // Filter Tabel Siswa
+        function filterSiswa() {
+            const input = document.getElementById('searchSiswa').value.toLowerCase();
+            const rows = document.querySelectorAll('.siswa-row');
+            let found = 0;
+            rows.forEach(row => {
+                const nama = row.querySelector('.siswa-nama')?.textContent.toLowerCase() || '';
+                const nisn = row.querySelector('.siswa-nisn')?.textContent.toLowerCase() || '';
+                if (nama.includes(input) || nisn.includes(input)) {
+                    row.style.display = '';
+                    found++;
+                } else {
+                    row.style.display = 'none';
+                }
+            });
+            document.getElementById('noSiswaResult').classList.toggle('hidden', found > 0);
+        }
+
+        function verifikasiHadir() {
+            const id = document.getElementById('verifikasiPresensiId').value;
+            
+            fetch(`/guru/presensi/${id}/verifikasi`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if(data.success) {
+                    alert('Presensi berhasil diverifikasi sebagai Hadir!');
+                    window.location.reload();
+                } else {
+                    alert('Gagal memverifikasi.');
+                }
+            })
+            .catch(error => console.error('Error:', error));
+        }
+    </script>
+    @endpush
+</x-app-layout>

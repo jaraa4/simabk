@@ -1,0 +1,386 @@
+<x-app-layout>
+    <x-slot name="header">
+        <h2 class="font-bold text-2xl text-gray-800 leading-tight">
+            {{ __('Ruang Belajar (Siswa)') }}
+        </h2>
+    </x-slot>
+
+    <div class="py-12 bg-gray-50 min-h-screen">
+        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-8">
+            
+            @if(session('success'))
+                <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded-r-lg shadow-sm mb-6 flex items-center justify-between" role="alert">
+                    <div>
+                        <p class="font-bold">Sukses!</p>
+                        <p>{{ session('success') }}</p>
+                    </div>
+                    <i class="fas fa-check-circle text-3xl opacity-50"></i>
+                </div>
+            @endif
+
+            @if(session('success_quiz'))
+                <div class="bg-gradient-to-r from-[#F8B803] to-[#F53003] text-white p-6 rounded-2xl shadow-xl mb-6 flex items-center justify-between animate-pulse" role="alert">
+                    <div>
+                        <p class="font-black text-xl mb-1">Kuis Selesai!</p>
+                        <p class="text-lg">{{ session('success_quiz') }}</p>
+                    </div>
+                    <i class="fas fa-trophy text-5xl opacity-80"></i>
+                </div>
+            @endif
+
+            <!-- PROFIL & STATS BENTO GRID -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Welcome Card -->
+                <div class="col-span-1 md:col-span-2 bg-gradient-to-r from-primary-dark to-green-600 rounded-3xl p-8 shadow-md text-white flex flex-col justify-center relative overflow-hidden">
+                    <div class="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/stardust.png')] opacity-20"></div>
+                    <div class="relative z-10">
+                        <h3 class="text-3xl font-extrabold mb-2 tracking-tight">Selamat Datang, {{ $wargaBelajar->nama }}! 👋</h3>
+                        <p class="text-lg opacity-90 font-medium">Jurusan: <span class="bg-white/20 px-3 py-1 rounded-full text-sm ml-2 backdrop-blur-sm">{{ $wargaBelajar->program_studi }}</span></p>
+                    </div>
+                    <i class="fas fa-graduation-cap absolute -right-6 -bottom-6 text-[12rem] opacity-10 transform -rotate-12"></i>
+                </div>
+                
+                <!-- Quick Info Stats Grid -->
+                <div class="col-span-1 flex flex-col gap-4">
+                    <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
+                        <div class="bg-accent/50 w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-id-card text-lg text-primary-dark"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 font-semibold uppercase tracking-wider">NISN / NIK</p>
+                            <p class="font-bold text-gray-800 text-sm">{{ $wargaBelajar->nik_nisn }}</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
+                        <div class="bg-green-100 w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-check-circle text-lg text-green-600"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 font-semibold uppercase tracking-wider">Total Hadir</p>
+                            <p class="font-black text-gray-800 text-2xl">{{ $totalHadir }}</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-3xl p-4 shadow-sm border border-gray-100 flex items-center gap-4">
+                        <div class="bg-red-100 w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-times-circle text-lg text-red-500"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs text-gray-500 font-semibold uppercase tracking-wider">Total Tidak Hadir</p>
+                            <p class="font-black text-gray-800 text-2xl">{{ $totalAbsen }}</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- JADWAL HARI INI -->
+                <div class="space-y-6">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="bg-primary-dark text-white p-2 rounded-xl shadow-sm"><i class="fas fa-calendar-day"></i></div>
+                        <h3 class="text-2xl font-bold text-gray-800 tracking-tight">Jadwal Hari Ini</h3>
+                    </div>
+
+                    @if($jadwalHariIni->count() > 0)
+                        @foreach($jadwalHariIni as $jadwal)
+                            @php
+                                $sudahAbsen = $presensiHariIni->has($jadwal->id);
+                            @endphp
+                            <div class="group bg-white rounded-3xl shadow-sm border border-gray-100 p-6 hover:shadow-xl transition-all duration-300 relative overflow-hidden transform hover:-translate-y-1">
+                                <!-- Dekorasi aksen hijau -->
+                                <div class="absolute left-0 top-0 bottom-0 w-2 bg-primary-dark"></div>
+                                
+                                <div class="flex justify-between items-start mb-4 pl-4">
+                                    <div>
+                                        <h4 class="text-xl font-bold text-gray-900 mb-1 group-hover:text-primary-dark transition">{{ $jadwal->nama_program }}</h4>
+                                        <p class="text-sm text-gray-500 flex items-center gap-2">
+                                            <i class="far fa-clock text-primary"></i> 
+                                            {{ substr($jadwal->jam_mulai, 0, 5) }} - {{ substr($jadwal->jam_selesai, 0, 5) }} WIB
+                                        </p>
+                                    </div>
+                                    <div class="bg-accent text-primary-dark font-semibold text-xs px-3 py-1.5 rounded-lg border border-primary/20">
+                                        Wali Kelas: {{ $jadwal->instruktur }}
+                                    </div>
+                                </div>
+                                
+                                <div class="mt-6 pl-4">
+                                    @if($sudahAbsen)
+                                        <div class="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-2xl flex items-center gap-3">
+                                            <i class="fas fa-check-circle text-xl"></i>
+                                            <span class="font-semibold">Anda sudah mengisi presensi kehadiran.</span>
+                                        </div>
+                                    @else
+                                        <button onclick="bukaModalAbsen({{ $jadwal->id }}, '{{ $jadwal->nama_program }}')" class="w-full bg-primary-dark text-white hover:bg-text-dark font-bold py-4 px-6 rounded-2xl shadow-lg transition duration-300 flex items-center justify-center gap-3 overflow-hidden relative group/btn">
+                                            <span class="absolute w-0 h-0 transition-all duration-500 ease-out bg-white rounded-full group-hover/btn:w-56 group-hover/btn:h-56 opacity-10"></span>
+                                            <i class="fas fa-camera text-xl z-10"></i> 
+                                            <span class="z-10">Mulai Kelas (Absen Kamera)</span>
+                                        </button>
+                                    @endif
+                                </div>
+                                
+                                @if($jadwal->materis->count() > 0)
+                                    <div class="mt-6 pl-4 border-t border-gray-100 pt-4">
+                                        <h5 class="font-bold text-gray-800 mb-3 text-sm flex items-center gap-2"><i class="fas fa-book text-primary"></i> Materi Kelas</h5>
+                                        <div class="space-y-3">
+                                            @foreach($jadwal->materis as $materi)
+                                                <div class="bg-gray-50 rounded-xl p-4 flex justify-between items-center border border-gray-100">
+                                                    <div>
+                                                        <h6 class="font-bold text-gray-800 text-sm">{{ $materi->judul_materi }}</h6>
+                                                        @if($materi->deskripsi)
+                                                            <p class="text-xs text-gray-500 mt-1 line-clamp-1">{{ $materi->deskripsi }}</p>
+                                                        @endif
+                                                    </div>
+                                                    <a href="{{ route('siswa.materi.download', $materi->id) }}" class="shrink-0 bg-white border border-gray-200 text-gray-700 hover:text-primary hover:border-primary shadow-sm rounded-lg p-2 transition">
+                                                        <i class="fas fa-download"></i>
+                                                    </a>
+                                                </div>
+                                            @endforeach
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    @else
+                        <div class="bg-white rounded-3xl p-10 text-center border border-dashed border-gray-300">
+                            <div class="bg-gray-100 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 text-gray-400">
+                                <i class="fas fa-bed text-3xl"></i>
+                            </div>
+                            <h4 class="text-lg font-bold text-gray-700 mb-2">Tidak ada jadwal hari ini</h4>
+                            <p class="text-gray-500">Silakan istirahat atau pelajari materi sebelumnya secara mandiri.</p>
+                        </div>
+                    @endif
+                </div>
+
+                <!-- TUGAS & KUIS -->
+                <div class="space-y-6">
+                    <div class="flex items-center gap-3 mb-2">
+                        <div class="bg-[#F8B803] text-white p-2 rounded-xl shadow-sm"><i class="fas fa-pen-nib"></i></div>
+                        <h3 class="text-2xl font-bold text-gray-800 tracking-tight">Tugas & Kuis</h3>
+                    </div>
+
+                    @if($quizzes->count() > 0)
+                        @foreach($quizzes as $kuis)
+                            @php
+                                $hasil = $kuis->results->first();
+                            @endphp
+                            <div class="bg-white rounded-3xl shadow-sm border border-gray-100 p-6 hover:shadow-md transition-all duration-300">
+                                <div class="flex justify-between items-start mb-4">
+                                    <div>
+                                        <h4 class="text-lg font-bold text-gray-900">{{ $kuis->judul }}</h4>
+                                        <p class="text-xs text-gray-500 mt-1">Kelas: {{ $kuis->jadwalBelajar->nama_program }}</p>
+                                    </div>
+                                    <div class="bg-gray-100 text-gray-600 text-xs font-bold px-3 py-1 rounded-full flex items-center gap-1">
+                                        <i class="far fa-hourglass-half"></i> {{ $kuis->waktu_menit }} Menit
+                                    </div>
+                                </div>
+                                
+                                @if($kuis->deskripsi)
+                                    <p class="text-sm text-gray-600 mb-4 line-clamp-2">{{ $kuis->deskripsi }}</p>
+                                @endif
+
+                                @if($hasil)
+                                    <div class="mt-4 border-t border-gray-100 pt-4 flex justify-between items-center">
+                                        <div class="text-sm text-gray-500">Status: <span class="font-bold text-green-600"><i class="fas fa-check"></i> Selesai</span></div>
+                                        <div class="text-2xl font-black {{ $hasil->nilai >= 70 ? 'text-green-500' : 'text-red-500' }}">{{ $hasil->nilai }}</div>
+                                    </div>
+                                @else
+                                    <div class="mt-4 border-t border-gray-100 pt-4 text-right">
+                                        <a href="{{ route('siswa.quiz.take', $kuis->id) }}" class="inline-block bg-[#1b1b18] hover:bg-black text-white font-bold py-2.5 px-6 rounded-xl transition shadow-md">
+                                            Kerjakan Sekarang <i class="fas fa-arrow-right ml-2"></i>
+                                        </a>
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+                    @else
+                        <div class="bg-white rounded-3xl p-10 text-center border border-dashed border-gray-300">
+                            <div class="bg-accent/50 w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-4 text-primary-dark">
+                                <i class="fas fa-glass-cheers text-3xl"></i>
+                            </div>
+                            <h4 class="text-lg font-bold text-gray-700 mb-2">Belum Ada Kuis!</h4>
+                            <p class="text-gray-500">Bagus! Tidak ada tanggungan tugas untuk saat ini.</p>
+                        </div>
+                    @endif
+                </div>
+            </div>
+
+            <!-- RIWAYAT KEHADIRAN -->
+            <div class="bg-white rounded-3xl p-6 shadow-sm border border-gray-100">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="text-xl font-bold text-gray-800">
+                        <i class="fas fa-history text-primary-dark mr-2"></i>Riwayat Kehadiran
+                    </h3>
+                    <span class="text-xs text-gray-400 bg-gray-100 px-3 py-1 rounded-full">30 sesi terakhir</span>
+                </div>
+
+                @if($riwayatPresensi->count() > 0)
+                <div class="overflow-hidden rounded-2xl border border-gray-100">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-gray-50 text-gray-500 uppercase text-xs tracking-wider">
+                            <tr>
+                                <th class="px-5 py-3">Tanggal</th>
+                                <th class="px-5 py-3">Kelas / Jadwal</th>
+                                <th class="px-5 py-3">Waktu Absen</th>
+                                <th class="px-5 py-3 text-center">Status</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-50">
+                            @foreach($riwayatPresensi as $absen)
+                            <tr class="hover:bg-gray-50 transition">
+                                <td class="px-5 py-3.5">
+                                    <span class="font-semibold text-gray-700">
+                                        {{ \Carbon\Carbon::parse($absen->jadwalBelajar->tanggal ?? $absen->created_at)->translatedFormat('d M Y') }}
+                                    </span>
+                                </td>
+                                <td class="px-5 py-3.5 text-gray-700 font-medium">{{ $absen->jadwalBelajar->nama_program ?? '-' }}</td>
+                                <td class="px-5 py-3.5 text-gray-500">
+                                    <i class="far fa-clock mr-1"></i>{{ $absen->created_at->format('H:i') }} WIB
+                                </td>
+                                <td class="px-5 py-3.5 text-center">
+                                    @if($absen->status === 'hadir')
+                                        <span class="inline-flex items-center gap-1.5 bg-green-100 text-green-700 text-xs font-bold px-3 py-1 rounded-full">
+                                            <i class="fas fa-circle text-[6px]"></i> Hadir
+                                        </span>
+                                    @else
+                                        <span class="inline-flex items-center gap-1.5 bg-red-100 text-red-600 text-xs font-bold px-3 py-1 rounded-full">
+                                            <i class="fas fa-circle text-[6px]"></i> Tidak Hadir
+                                        </span>
+                                    @endif
+                                </td>
+                            </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+                @else
+                <div class="text-center py-16 bg-gray-50 rounded-2xl border border-dashed border-gray-200">
+                    <i class="fas fa-calendar-times text-4xl text-gray-300 mb-3"></i>
+                    <p class="text-gray-500 font-medium">Belum ada riwayat kehadiran.</p>
+                    <p class="text-gray-400 text-sm mt-1">Hadiri kelas pertama Anda dan mulai absen!</p>
+                </div>
+                @endif
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Modal WebRTC (Exist tapi dipercantik) -->
+    <div id="kameraModal" class="fixed inset-0 bg-gray-900/90 hidden items-center justify-center z-50 backdrop-blur-md transition-opacity">
+        <div class="bg-white rounded-[2rem] p-8 max-w-md w-full shadow-2xl relative overflow-hidden">
+            <!-- Decorative circle -->
+            <div class="absolute -top-16 -right-16 w-32 h-32 bg-primary/20 rounded-full blur-xl"></div>
+            
+            <div class="flex justify-between items-center mb-6 relative z-10">
+                <h3 class="text-xl font-extrabold text-gray-800" id="namaProgramModal">Presensi Kamera</h3>
+                <button onclick="tutupModalAbsen()" class="w-10 h-10 bg-gray-100 hover:bg-red-100 hover:text-red-600 rounded-full flex items-center justify-center text-gray-500 transition duration-300">
+                    <i class="fas fa-times text-lg"></i>
+                </button>
+            </div>
+            
+            <div class="relative rounded-2xl overflow-hidden bg-black aspect-video shadow-inner mb-6 ring-4 ring-gray-100">
+                <video id="videoElement" class="w-full h-full object-cover transform scale-x-[-1]" autoplay playsinline></video>
+                <div id="loadingCam" class="absolute inset-0 flex flex-col items-center justify-center bg-gray-900/80 text-white z-10">
+                    <i class="fas fa-circle-notch fa-spin text-4xl mb-3 text-primary"></i>
+                    <p class="font-medium animate-pulse">Menyiapkan Kamera...</p>
+                </div>
+                <div id="errorCam" class="absolute inset-0 hidden flex-col items-center justify-center bg-red-900/90 text-white z-20 px-6 text-center">
+                    <i class="fas fa-exclamation-triangle text-4xl mb-3 text-red-400"></i>
+                    <p class="font-bold text-lg mb-1">Akses Kamera Ditolak</p>
+                    <p class="text-sm opacity-80">Mohon izinkan akses kamera pada browser Anda untuk melanjutkan absen.</p>
+                </div>
+            </div>
+            
+            <form action="{{ route('siswa.absen') }}" method="POST" id="absenForm" class="relative z-10">
+                @csrf
+                <input type="hidden" name="jadwal_id" id="jadwal_id_input">
+                <input type="hidden" name="image" id="image_base64">
+                
+                <button type="button" onclick="ambilFoto()" id="btnAmbilFoto" disabled class="w-full bg-primary-dark text-white hover:bg-text-dark font-bold py-4 rounded-2xl shadow-lg transition duration-300 disabled:opacity-50 disabled:cursor-not-allowed text-lg flex items-center justify-center gap-2">
+                    <i class="fas fa-camera"></i> Ambil Foto & Hadir
+                </button>
+            </form>
+        </div>
+    </div>
+
+    @push('scripts')
+    <script>
+        const video = document.getElementById('videoElement');
+        const loading = document.getElementById('loadingCam');
+        const errorCam = document.getElementById('errorCam');
+        const btnAmbilFoto = document.getElementById('btnAmbilFoto');
+        const imageInput = document.getElementById('image_base64');
+        const absenForm = document.getElementById('absenForm');
+        let stream = null;
+
+        function bukaModalAbsen(jadwalId, namaProgram) {
+            document.body.style.overflow = 'hidden';
+            document.getElementById('jadwal_id_input').value = jadwalId;
+            document.getElementById('namaProgramModal').innerText = namaProgram;
+            document.getElementById('kameraModal').classList.remove('hidden');
+            document.getElementById('kameraModal').classList.add('flex');
+            
+            // Reset state
+            errorCam.classList.add('hidden');
+            loading.classList.remove('hidden');
+            btnAmbilFoto.disabled = true;
+
+            // Minta akses kamera
+            if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+                navigator.mediaDevices.getUserMedia({ video: true })
+                .then(function(s) {
+                    stream = s;
+                    video.srcObject = stream;
+                    video.onloadedmetadata = () => {
+                        loading.classList.add('hidden');
+                        btnAmbilFoto.disabled = false;
+                    };
+                })
+                .catch(function(err) {
+                    console.error("Error WebRTC:", err);
+                    loading.classList.add('hidden');
+                    errorCam.classList.remove('hidden');
+                    errorCam.classList.add('flex');
+                });
+            } else {
+                loading.classList.add('hidden');
+                errorCam.classList.remove('hidden');
+                errorCam.classList.add('flex');
+                errorCam.querySelector('p').innerText = "Browser tidak mendukung WebRTC.";
+            }
+        }
+
+        function tutupModalAbsen() {
+            document.body.style.overflow = 'auto';
+            document.getElementById('kameraModal').classList.add('hidden');
+            document.getElementById('kameraModal').classList.remove('flex');
+            if(stream) {
+                stream.getTracks().forEach(track => track.stop());
+            }
+        }
+
+        function ambilFoto() {
+            btnAmbilFoto.disabled = true;
+            btnAmbilFoto.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memproses...';
+            
+            const canvas = document.createElement('canvas');
+            // Karena aspect-video, gunakan resolusi sesuai video
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            const ctx = canvas.getContext('2d');
+            
+            // Mirror image
+            ctx.translate(canvas.width, 0);
+            ctx.scale(-1, 1);
+            
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            
+            imageInput.value = canvas.toDataURL('image/jpeg', 0.8);
+            
+            // Suara jepret (opsional)
+            // const audio = new Audio('https://www.soundjay.com/mechanical/camera-shutter-click-01.mp3');
+            // audio.play();
+
+            absenForm.submit();
+        }
+    </script>
+    @endpush
+</x-app-layout>
